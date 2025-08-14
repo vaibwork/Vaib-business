@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e6f4ff">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <title>VAIBWORK — Billing Pro</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://accounts.google.com/gsi/client"></script>
+  <script defer src="https://apis.google.com/js/api.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>VAIBWORK — Billing Pro</h1>
+    <nav>
+      <button class="tab-btn active" data-tab="clients">Clients</button>
+      <button class="tab-btn" data-tab="meetings">Meetings</button>
+      <button class="tab-btn" data-tab="quotes">Quotations</button>
+      <button class="tab-btn" data-tab="invoices">Invoices</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Clients -->
+    <section id="clients" class="tab active">
+      <div class="card">
+        <h2>Add / Edit Client</h2>
+        <form id="client-form">
+          <input type="hidden" id="client-id">
+          <div class="grid">
+            <label>Name<input id="client-name" required></label>
+            <label>Phone<input id="client-phone" inputmode="tel"></label>
+            <label>Email<input id="client-email" type="email"></label>
+            <label>GSTIN<input id="client-gstin" maxlength="15" placeholder="15 char alphanumeric"></label>
+          </div>
+          <label>Address<textarea id="client-address" rows="2"></textarea></label>
+          <div class="actions">
+            <button type="submit">Save Client</button>
+            <button type="button" id="client-reset" class="secondary">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Client List</h2>
+        <input id="client-search" placeholder="Search by name, phone or email">
+        <div id="client-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- Meetings -->
+    <section id="meetings" class="tab">
+      <div class="card">
+        <h2>Schedule Google Meet</h2>
+        <p class="hint">Sign in with Google in Settings first.</p>
+        <form id="meet-form">
+          <div class="grid">
+            <label>Client
+              <select id="meet-client" required></select>
+            </label>
+            <label>Date & Time
+              <input id="meet-datetime" type="datetime-local" required>
+            </label>
+            <label>Duration (mins)
+              <input id="meet-duration" type="number" min="15" value="30" required>
+            </label>
+          </div>
+          <label>Notes<textarea id="meet-notes" rows="2"></textarea></label>
+          <div class="actions">
+            <button type="submit">Create Calendar Event</button>
+          </div>
+        </form>
+        <div id="meet-result"></div>
+      </div>
+    </section>
+
+    <!-- Quotations -->
+    <section id="quotes" class="tab">
+      <div class="card">
+        <h2>New Quotation</h2>
+        <form id="quote-form">
+          <div class="grid">
+            <label>Quotation No
+              <input id="quote-number" placeholder="Q-001" required>
+            </label>
+            <label>Date
+              <input id="quote-date" type="date" required>
+            </label>
+            <label>Client
+              <select id="quote-client" required></select>
+            </label>
+          </div>
+
+          <div class="items">
+            <div class="items-header">
+              <span>Description</span><span>HSN</span><span>Qty</span><span>Rate</span><span>GST %</span><span>Amount</span><span></span>
+            </div>
+            <div id="quote-items"></div>
+            <button type="button" id="quote-add-item" class="secondary">+ Add Item</button>
+          </div>
+
+          <div class="grid totals">
+            <label>Notes
+              <textarea id="quote-notes" rows="2" placeholder="Payment terms, delivery, validity etc."></textarea>
+            </label>
+            <div class="summary">
+              <div><span>Sub-total</span><strong id="quote-sum-sub">0</strong></div>
+              <div><span>GST</span><strong id="quote-sum-gst">0</strong></div>
+              <div><span>Grand Total</span><strong id="quote-sum-grand">0</strong></div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="quote-download">Download PDF</button>
+            <button type="button" id="quote-share" class="secondary">Share via WhatsApp</button>
+            <button type="button" id="quote-save" class="secondary">Save to History</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Quotation History</h2>
+        <div id="quote-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- Invoices -->
+    <section id="invoices" class="tab">
+      <div class="card">
+        <h2>New Invoice</h2>
+        <form id="inv-form">
+          <div class="grid">
+            <label>Invoice No
+              <input id="inv-number" placeholder="INV-001" required>
+            </label>
+            <label>Date
+              <input id="inv-date" type="date" required>
+            </label>
+            <label>Client
+              <select id="inv-client" required></select>
+            </label>
+          </div>
+
+          <div class="items">
+            <div class="items-header">
+              <span>Description</span><span>HSN</span><span>Qty</span><span>Rate</span><span>GST %</span><span>Amount</span><span></span>
+            </div>
+            <div id="inv-items"></div>
+            <button type="button" id="inv-add-item" class="secondary">+ Add Item</button>
+          </div>
+
+          <div class="grid totals">
+            <div class="summary">
+              <div><span>Sub-total</span><strong id="inv-sum-sub">0</strong></div>
+              <div><span>GST</span><strong id="inv-sum-gst">0</strong></div>
+              <div><span>Grand Total</span><strong id="inv-sum-grand">0</strong></div>
+              <div><span>Advance Paid</span><input type="number" min="0" step="0.01" id="inv-advance" value="0"></div>
+              <div><span>Balance</span><strong id="inv-balance">0</strong></div>
+            </div>
+            <div>
+              <label>Payment Method
+                <select id="inv-payment">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </label>
+              <label>Notes
+                <textarea id="inv-notes" rows="2" placeholder="Thank you for your business."></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="inv-download">Download PDF</button>
+            <button type="button" id="inv-share" class="secondary">Share via WhatsApp</button>
+            <button type="button" id="inv-save" class="secondary">Save to History</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Invoice History</h2>
+        <div id="inv-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings" class="tab">
+      <div class="card">
+        <h2>Your Company</h2>
+        <form id="org-form">
+          <div class="grid">
+            <label>Legal Name<input id="org-name" placeholder="Your Company Pvt Ltd"></label>
+            <label>GSTIN<input id="org-gstin" maxlength="15"></label>
+            <label>Phone<input id="org-phone"></label>
+            <label>Email<input id="org-email" type="email"></label>
+          </div>
+          <label>Address<textarea id="org-address" rows="2"></textarea></label>
+          <div class="grid">
+            <label>Place of Supply (State)
+              <input id="org-state" placeholder="West Bengal">
+            </label>
+            <label>Quotation Prefix
+              <input id="org-q-prefix" placeholder="Q-">
+            </label>
+            <label>Invoice Prefix
+              <input id="org-inv-prefix" placeholder="INV-">
+            </label>
+          </div>
+          <div class="grid">
+            <label>Bank Name<input id="org-bank-name" placeholder="HDFC Bank"></label>
+            <label>Account Number<input id="org-bank-ac" placeholder="1234567890"></label>
+            <label>IFSC<input id="org-bank-ifsc" placeholder="HDFC000000"></label>
+            <label>UPI ID<input id="org-upi" placeholder="mybiz@upi"></label>
+          </div>
+          <div class="grid">
+            <label>Authorized Signature (PNG)
+              <input id="org-signature" type="file" accept="image/*">
+              <small class="hint">Transparent PNG recommended</small>
+            </label>
+            <div>
+              <span class="small">Preview:</span><br>
+              <img id="org-signature-preview" alt="Signature preview" style="max-width:220px; max-height:90px; border:1px dashed #cfe7ff; background:#fff; padding:6px; border-radius:8px">
+              <div class="actions" style="margin-top:8px">
+                <button id="org-signature-clear" type="button" class="secondary">Remove</button>
+              </div>
+            </div>
+          </div>
+          <div class="actions"><button type="submit">Save Company</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Google Calendar</h2>
+        <p>Enable Meet link creation by connecting your Google account.</p>
+        <div class="grid">
+          <label>Google API Client ID
+            <input id="google-client-id" placeholder="xxxxxxxxxxxx-abcdefg.apps.googleusercontent.com">
+          </label>
+          <label>Calendar API Key
+            <input id="google-api-key" placeholder="AIza...">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="google-signin">Sign In</button>
+          <button id="google-signout" class="secondary">Sign Out</button>
+        </div>
+        <p class="hint small">Create a project in Google Cloud → OAuth Client ID (Web) and API Key. Then enable Calendar API & Conference Data.</p>
+      </div>
+
+      <div class="card">
+        <h2>WhatsApp (Optional: Cloud API)</h2>
+        <p>Use Web Share (recommended) or configure Cloud API for automated sending.</p>
+        <div class="grid">
+          <label>WhatsApp Phone Number ID
+            <input id="wa-phone-id" placeholder="e.g., 123456789012345">
+          </label>
+          <label>Permanent Access Token
+            <input id="wa-token" placeholder="EAAG...">
+          </label>
+          <label>Recipient Number (with country code)
+            <input id="wa-recipient" placeholder="91XXXXXXXXXX">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="test-wa" class="secondary">Test WhatsApp Cloud API</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button id="install" class="install-btn">➕ Install App</button>
+    <span class="foot-note">Works offline • Personal use</span>
+  </footer>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    }
+  </script>
+</body>
+</html>
